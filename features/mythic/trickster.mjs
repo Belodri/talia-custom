@@ -159,26 +159,29 @@ function register_convincingArguments() {
 class BorrowedLuck {
     static #CONFIG = {
         anchorId: "players",
-        elementId: "borrowed-luck",
-        elementStyles: {
+        rootElementId: "borrowed-luck",
+        rootElementStyles: {
             "display": "block",
             "width": "var(--players-width)",
             "margin": "0 5px 5px 15px",
-            "padding": "0",
-            "padding-inline": "10px",
+            "padding": "5px 10px 5px 10px",
             "border": "1px solid var(--color-border-dark)",
             "backgroundColor": 'rgba(0, 0, 0, 0.7)',
             "color": 'white',
             "border-radius": "5px",
             "pointer-events": "all"
         },
-        entryStyles: {
+        entryElementStyles: {
             "display": "block"
+        },
+        titleElementText: "Borrowed Luck",
+        titleElementStyles: {
+            "border-bottom": "2px groove var(--color-border-dark-secondary)"
         }
     }
 
     /** @type {HTMLElement} */
-    static #element;
+    static #rootElement;
 
     /** @type {Map<string, HTMLSpanElement>} */
     static #displayedItems = new Map();
@@ -189,27 +192,30 @@ class BorrowedLuck {
         });
 
         Hooks.once("ready", () => {
-            if(game.user.isGM) {
-                BorrowedLuck.#initDisplay();
-                Hooks.on("updateItem", BorrowedLuck.#onUpdateItem);
-            }
+            // Show for all users; the click event listener only works for GMs;
+            BorrowedLuck.#initDisplay();
+            Hooks.on("updateItem", BorrowedLuck.#onUpdateItem);
         });
     }
 
     static #initDisplay() {
-        const element = BorrowedLuck.#createRootElement();
+        const rootElement = BorrowedLuck.#createRootElement();
+        const titleElement = BorrowedLuck.#createTitleElement();
+        rootElement.appendChild(titleElement);
 
         const { anchorId } = BorrowedLuck.#CONFIG;
         const anchorElement = document.getElementById(anchorId);
         if (!anchorElement) throw new Error(`Anchor element with id "${anchorId}" not found`);
-        anchorElement.parentElement.insertBefore(element, anchorElement);
+        anchorElement.parentElement.insertBefore(rootElement, anchorElement);
 
-        BorrowedLuck.#element = element;
+        BorrowedLuck.#rootElement = rootElement;
 
         for(const actor of game.actors) {
             const item = actor.items.find(BorrowedLuck.#isValidItem);
             if(item) BorrowedLuck.#updateItemSpan(item);
         }
+
+        rootElement.addEventListener("click", BorrowedLuck.#onClickRoot);
     }
 
     static #onUpdateItem(item, changed) {
@@ -231,7 +237,7 @@ class BorrowedLuck {
     static #updateItemSpan(item) {
         const span = BorrowedLuck.#displayedItems.get(item.uuid) ?? (() => {
             const spanEle = BorrowedLuck.#createItemSpanElement(item);
-            BorrowedLuck.#element.appendChild(spanEle);
+            BorrowedLuck.#rootElement.appendChild(spanEle);
             BorrowedLuck.#displayedItems.set(item.uuid, spanEle);
             return spanEle;
         })();
@@ -243,11 +249,20 @@ class BorrowedLuck {
     }
 
     static #createRootElement() {
-        const { anchorId, elementId, elementStyles } = BorrowedLuck.#CONFIG;
+        const { rootElementId, rootElementStyles } = BorrowedLuck.#CONFIG;
 
         const element = document.createElement("div");
-        element.id = elementId;
-        Object.assign(element.style, elementStyles);
+        element.id = rootElementId;
+        Object.assign(element.style, rootElementStyles);
+        return element;
+    }
+
+    static #createTitleElement() {
+        const { titleElementText, titleElementStyles } = BorrowedLuck.#CONFIG;
+
+        const element = document.createElement("h3");
+        element.textContent = titleElementText;
+        Object.assign(element.style, titleElementStyles);
         return element;
     }
 
@@ -255,16 +270,19 @@ class BorrowedLuck {
     static #createItemSpanElement(item) {
         const span = document.createElement("span");
         span.dataset.borrowedLuckItemUuid = item.uuid;
-        Object.assign(span.style, BorrowedLuck.#CONFIG.entryStyles);
-
-        span.addEventListener("click", BorrowedLuck.#onClick);
+        Object.assign(span.style, BorrowedLuck.#CONFIG.entryElementStyles);
 
         return span;
     }
 
     /** @param {MouseEvent} event  */
-    static async #onClick(event) {
-        const uuid = event.currentTarget.dataset?.borrowedLuckItemUuid;
+    static async #onClickRoot(event) {
+        if (!game.user?.isGM) return;
+
+        const targetSpan = event.target.closest('span[data-borrowed-luck-item-uuid]');
+        if (!targetSpan || !event.currentTarget.contains(targetSpan)) return;
+
+        const uuid = targetSpan.dataset.borrowedLuckItemUuid;
         if(!uuid) return;
 
         const item = fromUuidSync(uuid, { strict: false });
