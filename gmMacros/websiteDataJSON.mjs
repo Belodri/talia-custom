@@ -173,6 +173,7 @@ class SettlementDataCollector {
     static #processBuildings(buildings) {
         return buildings
             .map(b => ({
+                id: b.id,
                 name: b.name,
                 flavorText: b.flavorText,
                 scale: b.scale,
@@ -198,6 +199,7 @@ class SettlementDataCollector {
         return effects
             .filter(e => e.isActive)
             .map(e => ({
+                id: e.id,
                 name: e.name,
                 flavorText: e.flavorText,
                 remainingDays: e.remainingDays,
@@ -226,12 +228,14 @@ class JournalDataCollector {
      */
     static async #processJournal(journal) {
         return {
+            id: journal.id,
             name: journal.name,
             pages: await Promise.all(journal.pages
                 .filter(p => (p.ownership.default >= 2 || p.ownership.default === -1) 
                     && p.type === "text")
                 .sort((a, b) => a.sort !== b.sort ? a.sort - b.sort : a._stats.createdTime - b._stats.createdTime)
                 .map(async (p, i) => ({
+                    id: p.id,
                     name: p.name,
                     index: i,
                     htmlContent: HtmlCleaner.clean(await TextEditor.enrichHTML(p.text.content)),
@@ -467,6 +471,7 @@ class ActorDataCollector {
      */
     static async #processUserChar(dto) {
         return {
+            id: dto.actor.id,
             name: dto.actor.name,
             currency: dto.currency,
             spells: await ActorDataCollector.#processSpells(dto.spells),
@@ -504,6 +509,7 @@ class ActorDataCollector {
             let dto = stacked.get(item.name);
             if(!dto) {
                 dto = {
+                    id: item.id,
                     name: item.name,
                     description: HtmlCleaner.clean(await TextEditor.enrichHTML(item.system.description.value)),
                     carried: 0,
@@ -549,6 +555,7 @@ class ActorDataCollector {
      */
     static async #processSpells(spells) {
         const processSpell = async (spell) => ({
+            id: spell.id,
             name: spell.name,
             description: HtmlCleaner.clean(await TextEditor.enrichHTML(spell.system.description.value)),
             spellLevel: spell.labels.level,
@@ -565,6 +572,7 @@ class ActorDataCollector {
      */
     static async #processFeatures(features) {
         const processFeature = async (feature) => ({
+            id: feature.id,
             name: feature.name,
             description: HtmlCleaner.clean(await TextEditor.enrichHTML(feature.system.description.value)),
             requirements: feature.system.requirements

@@ -20,6 +20,7 @@ declare namespace JsonSchema {
     }
 
     type ActorData = {
+        id: string,
         name: string;
         currency: Currency;
         spells: SpellData[];
@@ -28,6 +29,7 @@ declare namespace JsonSchema {
     }
 
     type SpellData = {
+        id: string,
         name: string,
         description: string,
         spellLevel: string,
@@ -36,12 +38,14 @@ declare namespace JsonSchema {
     }
 
     type FeatureData = {
+        id: string,
         name: string,
         description: string,
         requirements: string
     }
 
     type ItemData = {
+        id: string,
         name: string,
         description: string,
         carried: number,
@@ -73,6 +77,7 @@ declare namespace JsonSchema {
     }
 
     type SettlementBuildingData = {
+        id: string,
         name: string;
         flavorText: string;
         scale: number;
@@ -88,6 +93,7 @@ declare namespace JsonSchema {
     }
 
     type SettlementEffectData = {
+        id: string,
         name: string;
         flavorText: string;
         remainingDays: number;
@@ -101,11 +107,13 @@ declare namespace JsonSchema {
     }
 
     type JournalData = {
+        id: string,
         name: string;
         pages: JournalPage[];
     }
 
     type JournalPage = {
+        id: string,
         name: string;
         index: number;
         htmlContent: string;
